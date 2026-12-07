@@ -1,6 +1,7 @@
-import { Arg, Authorized, ID, Mutation, Resolver } from "type-graphql";
+import { Arg, Authorized, ID, Mutation, Query, Resolver } from "type-graphql";
 import {
   CreateTransactionInput,
+  TransactionFilterInput,
   UpdateTransactionInput,
 } from "../dtos/input/transaction.input.js";
 import { CurrentUserId } from "../graphql/auth/auth-checker.js";
@@ -10,6 +11,16 @@ import { TransactionService } from "../services/transaction.service.js";
 @Resolver(() => TransactionModel)
 export class TransactionResolver {
   private transactionService = new TransactionService();
+
+  @Authorized()
+  @Query(() => [TransactionModel])
+  async transactions(
+    @CurrentUserId() userId: string,
+    @Arg("filters", () => TransactionFilterInput, { nullable: true })
+    filters?: TransactionFilterInput | null,
+  ): Promise<TransactionModel[]> {
+    return this.transactionService.list(userId, filters);
+  }
 
   @Authorized()
   @Mutation(() => TransactionModel)
