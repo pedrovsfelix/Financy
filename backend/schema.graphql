@@ -14,6 +14,13 @@ type CategoryModel {
   userId: ID!
 }
 
+input CreateCategoryInput {
+  color: String
+  description: String
+  icon: String
+  name: String!
+}
+
 input CreateTransactionInput {
   amount: Float!
   categoryId: ID
@@ -39,6 +46,7 @@ type LoginOutput {
 }
 
 type Mutation {
+  createCategory(data: CreateCategoryInput!): CategoryModel!
   createTransaction(data: CreateTransactionInput!): TransactionModel!
   deleteTransaction(id: ID!): Boolean!
   login(data: LoginInput!): LoginOutput!
