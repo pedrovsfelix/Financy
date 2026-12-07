@@ -18,3 +18,21 @@ export class CreateTransactionInput {
   @Field(() => ID, { nullable: true })
   categoryId?: string | null;
 }
+
+@InputType()
+export class UpdateTransactionInput {
+  @Field(() => String, { nullable: true })
+  description?: string | null;
+
+  @Field(() => Float, { nullable: true })
+  amount?: number | null;
+
+  @Field(() => TransactionType, { nullable: true })
+  type?: TransactionType | null;
+
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  date?: Date | null;
+
+  @Field(() => ID, { nullable: true })
+  categoryId?: string | null;
+}

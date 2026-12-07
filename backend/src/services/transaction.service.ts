@@ -1,4 +1,8 @@
-import type { CreateTransactionInput } from "../dtos/input/transaction.input.js";
+import type {
+  CreateTransactionInput,
+  UpdateTransactionInput,
+} from "../dtos/input/transaction.input.js";
+import type { Prisma } from "../generated/prisma/client.js";
 import { badUserInputError } from "../graphql/errors.js";
 import { prismaClient } from "../lib/prisma.js";
 import {
@@ -70,6 +74,100 @@ export class TransactionService {
     });
 
     return transaction;
+  }
+
+  async update(
+    id: string,
+    data: UpdateTransactionInput,
+    authenticatedUserId: string,
+  ): Promise<TransactionModel> {
+    const transactionId = id.trim();
+    if (!transactionId) {
+      throw badUserInputError("O identificador da transação é obrigatório.");
+    }
+
+    const existingTransaction = await findOwnedTransactionOrThrow(
+      transactionId,
+      authenticatedUserId,
+    );
+
+    const updateData: Prisma.TransactionUncheckedUpdateInput = {};
+
+    if (data.description !== undefined) {
+      if (data.description === null) {
+        throw badUserInputError("A descrição da transação não pode ser nula.");
+      }
+      const description = data.description.trim();
+      if (!description) {
+        throw badUserInputError("A descrição da transação é obrigatória.");
+      }
+      updateData.description = description;
+    }
+
+    if (data.amount !== undefined) {
+      if (
+        data.amount === null ||
+        typeof data.amount !== "number" ||
+        !Number.isFinite(data.amount) ||
+        data.amount <= 0
+      ) {
+        throw badUserInputError(
+          "O valor da transação deve ser um número maior que zero.",
+        );
+      }
+      updateData.amount = data.amount;
+    }
+
+    if (data.type !== undefined) {
+      if (data.type === null || !VALID_TRANSACTION_TYPES.has(data.type)) {
+        throw badUserInputError(
+          "Tipo de transação inválido. Use INCOME ou EXPENSE.",
+        );
+      }
+      updateData.type = data.type;
+    }
+
+    if (data.date !== undefined) {
+      if (data.date === null) {
+        throw badUserInputError("A data da transação não pode ser nula.");
+      }
+      const parsedDate =
+        data.date instanceof Date ? data.date : new Date(data.date);
+      if (Number.isNaN(parsedDate.getTime())) {
+        throw badUserInputError(
+          "A data informada para a transação é inválida.",
+        );
+      }
+      updateData.date = parsedDate;
+    }
+
+    if (data.categoryId !== undefined) {
+      if (data.categoryId === null) {
+        updateData.categoryId = null;
+      } else {
+        const trimmedCategoryId = data.categoryId.trim();
+        if (!trimmedCategoryId) {
+          throw badUserInputError("O identificador da categoria é inválido.");
+        }
+        await assertCategoryOwnershipIfProvided(
+          trimmedCategoryId,
+          authenticatedUserId,
+        );
+        updateData.categoryId = trimmedCategoryId;
+      }
+    }
+
+    const updatedTransaction = await prismaClient.transaction.update({
+      where: {
+        id: existingTransaction.id,
+      },
+      data: updateData,
+      include: {
+        category: true,
+      },
+    });
+
+    return updatedTransaction;
   }
 
   async delete(id: string, authenticatedUserId: string): Promise<boolean> {
