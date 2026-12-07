@@ -1,5 +1,9 @@
-import { GraphQLError } from "graphql";
 import type { LoginInput, RegisterInput } from "../dtos/input/auth.input.js";
+import {
+  badUserInputError,
+  conflictError,
+  unauthenticatedError,
+} from "../graphql/errors.js";
 import { prismaClient } from "../lib/prisma.js";
 import type { UserModel } from "../models/user.model.js";
 import { comparePassword, hashPassword } from "../utils/hash.js";
@@ -14,9 +18,7 @@ export class AuthService {
     });
 
     if (!existingUser) {
-      throw new GraphQLError("E-mail ou senha inválidos.", {
-        extensions: { code: "UNAUTHENTICATED" },
-      });
+      throw unauthenticatedError("E-mail ou senha inválidos.");
     }
 
     const isPasswordValid = await comparePassword(
@@ -25,9 +27,7 @@ export class AuthService {
     );
 
     if (!isPasswordValid) {
-      throw new GraphQLError("E-mail ou senha inválidos.", {
-        extensions: { code: "UNAUTHENTICATED" },
-      });
+      throw unauthenticatedError("E-mail ou senha inválidos.");
     }
 
     return this.generateTokens(this.toPublicUser(existingUser));
@@ -38,21 +38,15 @@ export class AuthService {
     const email = data.email.trim().toLowerCase();
 
     if (!name) {
-      throw new GraphQLError("Nome é obrigatório.", {
-        extensions: { code: "BAD_USER_INPUT" },
-      });
+      throw badUserInputError("Nome é obrigatório.");
     }
 
     if (!email || !email.includes("@")) {
-      throw new GraphQLError("E-mail inválido.", {
-        extensions: { code: "BAD_USER_INPUT" },
-      });
+      throw badUserInputError("E-mail inválido.");
     }
 
     if (data.password.length < 6) {
-      throw new GraphQLError("A senha deve ter pelo menos 6 caracteres.", {
-        extensions: { code: "BAD_USER_INPUT" },
-      });
+      throw badUserInputError("A senha deve ter pelo menos 6 caracteres.");
     }
 
     const existingUser = await prismaClient.user.findUnique({
@@ -60,9 +54,7 @@ export class AuthService {
     });
 
     if (existingUser) {
-      throw new GraphQLError("E-mail já cadastrado.", {
-        extensions: { code: "CONFLICT" },
-      });
+      throw conflictError("E-mail já cadastrado.");
     }
 
     const hashedPassword = await hashPassword(data.password);
@@ -84,9 +76,7 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new GraphQLError("Usuário não encontrado.", {
-        extensions: { code: "UNAUTHENTICATED" },
-      });
+      throw unauthenticatedError("Usuário não encontrado.");
     }
 
     return this.toPublicUser(user);

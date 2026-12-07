@@ -1,8 +1,7 @@
-import { GraphQLError } from "graphql";
-import { Arg, Ctx, Mutation, Query, Resolver } from "type-graphql";
+import { Arg, Authorized, Mutation, Query, Resolver } from "type-graphql";
 import { LoginInput, RegisterInput } from "../dtos/input/auth.input.js";
 import { LoginOutput, RegisterOutput } from "../dtos/output/auth.output.js";
-import type { GraphqlContext } from "../graphql/context/index.js";
+import { CurrentUserId } from "../graphql/auth/auth-checker.js";
 import { UserModel } from "../models/user.model.js";
 import { AuthService } from "../services/auth.service.js";
 
@@ -15,14 +14,10 @@ export class AuthResolver {
     return "ok";
   }
 
+  @Authorized()
   @Query(() => UserModel)
-  async me(@Ctx() ctx: GraphqlContext): Promise<UserModel> {
-    if (!ctx.user) {
-      throw new GraphQLError("Autenticação obrigatória.", {
-        extensions: { code: "UNAUTHENTICATED" },
-      });
-    }
-    return this.authService.me(ctx.user);
+  async me(@CurrentUserId() userId: string): Promise<UserModel> {
+    return this.authService.me(userId);
   }
 
   @Mutation(() => LoginOutput)

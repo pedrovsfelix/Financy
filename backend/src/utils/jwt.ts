@@ -21,5 +21,24 @@ export const signJwt = (
 
 export const verifyJwt = (token: string): JwtPayload => {
   const secret: Secret = env.JWT_SECRET;
-  return jwt.verify(token, secret) as JwtPayload;
+  const decoded = jwt.verify(token, secret);
+
+  if (
+    typeof decoded !== "object" ||
+    decoded === null ||
+    typeof decoded.id !== "string" ||
+    !decoded.id.trim() ||
+    typeof decoded.email !== "string"
+  ) {
+    throw new Error("Payload JWT inválido.");
+  }
+
+  return {
+    id: decoded.id,
+    email: decoded.email,
+  };
+};
+
+export const isTokenExpiredError = (error: unknown): boolean => {
+  return error instanceof Error && error.name === "TokenExpiredError";
 };

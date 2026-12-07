@@ -5,6 +5,7 @@ import cors from "cors";
 import express from "express";
 import { buildSchema } from "type-graphql";
 import { env } from "./config/env.js";
+import { authChecker } from "./graphql/auth/auth-checker.js";
 import { buildContext } from "./graphql/context/index.js";
 import { AuthResolver } from "./resolvers/auth.resolver.js";
 
@@ -20,6 +21,7 @@ async function bootstrap() {
 
   const schema = await buildSchema({
     resolvers: [AuthResolver],
+    authChecker,
     validate: false,
     emitSchemaFile: "./schema.graphql",
   });
