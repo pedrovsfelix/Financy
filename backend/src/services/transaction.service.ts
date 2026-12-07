@@ -5,7 +5,10 @@ import {
   type TransactionModel,
   TransactionType,
 } from "../models/transaction.model.js";
-import { assertCategoryOwnershipIfProvided } from "./authorization.service.js";
+import {
+  assertCategoryOwnershipIfProvided,
+  findOwnedTransactionOrThrow,
+} from "./authorization.service.js";
 
 const VALID_TRANSACTION_TYPES = new Set<string>(Object.values(TransactionType));
 
@@ -67,5 +70,25 @@ export class TransactionService {
     });
 
     return transaction;
+  }
+
+  async delete(id: string, authenticatedUserId: string): Promise<boolean> {
+    const transactionId = id.trim();
+    if (!transactionId) {
+      throw badUserInputError("O identificador da transação é obrigatório.");
+    }
+
+    const existingTransaction = await findOwnedTransactionOrThrow(
+      transactionId,
+      authenticatedUserId,
+    );
+
+    await prismaClient.transaction.delete({
+      where: {
+        id: existingTransaction.id,
+      },
+    });
+
+    return true;
   }
 }
