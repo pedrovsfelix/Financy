@@ -36,3 +36,21 @@ export class UpdateTransactionInput {
   @Field(() => ID, { nullable: true })
   categoryId?: string | null;
 }
+
+@InputType()
+export class TransactionFilterInput {
+  @Field(() => String, { nullable: true })
+  search?: string | null;
+
+  @Field(() => TransactionType, { nullable: true })
+  type?: TransactionType | null;
+
+  @Field(() => ID, { nullable: true })
+  categoryId?: string | null;
+
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  startDate?: Date | null;
+
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  endDate?: Date | null;
+}
