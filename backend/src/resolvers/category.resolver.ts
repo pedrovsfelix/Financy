@@ -1,0 +1,19 @@
+import { Arg, Authorized, Mutation, Resolver } from "type-graphql";
+import { CreateCategoryInput } from "../dtos/input/category.input.js";
+import { CurrentUserId } from "../graphql/auth/auth-checker.js";
+import { CategoryModel } from "../models/category.model.js";
+import { CategoryService } from "../services/category.service.js";
+
+@Resolver(() => CategoryModel)
+export class CategoryResolver {
+  private categoryService = new CategoryService();
+
+  @Authorized()
+  @Mutation(() => CategoryModel)
+  async createCategory(
+    @Arg("data", () => CreateCategoryInput) data: CreateCategoryInput,
+    @CurrentUserId() userId: string,
+  ): Promise<CategoryModel> {
+    return this.categoryService.create(data, userId);
+  }
+}
