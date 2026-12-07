@@ -2,7 +2,10 @@ import type { CreateCategoryInput } from "../dtos/input/category.input.js";
 import { badUserInputError, conflictError } from "../graphql/errors.js";
 import { prismaClient } from "../lib/prisma.js";
 import type { CategoryModel } from "../models/category.model.js";
-import { listOwnedCategories } from "./authorization.service.js";
+import {
+  findOwnedCategoryOrThrow,
+  listOwnedCategories,
+} from "./authorization.service.js";
 
 function normalizeOptionalText(
   value: string | null | undefined,
@@ -45,5 +48,36 @@ export class CategoryService {
     });
 
     return category;
+  }
+
+  async delete(id: string, authenticatedUserId: string): Promise<boolean> {
+    const categoryId = id.trim();
+    if (!categoryId) {
+      throw badUserInputError("O identificador da categoria é obrigatório.");
+    }
+
+    const existingCategory = await findOwnedCategoryOrThrow(
+      categoryId,
+      authenticatedUserId,
+    );
+
+    await prismaClient.$transaction([
+      prismaClient.transaction.updateMany({
+        where: {
+          categoryId: existingCategory.id,
+          userId: authenticatedUserId,
+        },
+        data: {
+          categoryId: null,
+        },
+      }),
+      prismaClient.category.delete({
+        where: {
+          id: existingCategory.id,
+        },
+      }),
+    ]);
+
+    return true;
   }
 }
