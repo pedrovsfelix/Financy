@@ -8,6 +8,7 @@ import { env } from "./config/env.js";
 import { authChecker } from "./graphql/auth/auth-checker.js";
 import { buildContext } from "./graphql/context/index.js";
 import { AuthResolver } from "./resolvers/auth.resolver.js";
+import { TransactionResolver } from "./resolvers/transaction.resolver.js";
 
 async function bootstrap() {
   const app = express();
@@ -20,7 +21,7 @@ async function bootstrap() {
   );
 
   const schema = await buildSchema({
-    resolvers: [AuthResolver],
+    resolvers: [AuthResolver, TransactionResolver],
     authChecker,
     validate: false,
     emitSchemaFile: "./schema.graphql",
