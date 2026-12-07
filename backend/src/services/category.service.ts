@@ -1,4 +1,8 @@
-import type { CreateCategoryInput } from "../dtos/input/category.input.js";
+import type {
+  CreateCategoryInput,
+  UpdateCategoryInput,
+} from "../dtos/input/category.input.js";
+import type { Prisma } from "../generated/prisma/client.js";
 import { badUserInputError, conflictError } from "../graphql/errors.js";
 import { prismaClient } from "../lib/prisma.js";
 import type { CategoryModel } from "../models/category.model.js";
@@ -48,6 +52,70 @@ export class CategoryService {
     });
 
     return category;
+  }
+
+  async update(
+    id: string,
+    data: UpdateCategoryInput,
+    authenticatedUserId: string,
+  ): Promise<CategoryModel> {
+    const categoryId = id.trim();
+    if (!categoryId) {
+      throw badUserInputError("O identificador da categoria é obrigatório.");
+    }
+
+    const existingCategory = await findOwnedCategoryOrThrow(
+      categoryId,
+      authenticatedUserId,
+    );
+
+    const updateData: Prisma.CategoryUncheckedUpdateInput = {};
+
+    if (data.name !== undefined) {
+      if (data.name === null) {
+        throw badUserInputError("O nome da categoria não pode ser nulo.");
+      }
+
+      const name = data.name.trim();
+      if (!name) {
+        throw badUserInputError("O nome da categoria é obrigatório.");
+      }
+
+      const existingCategories = await listOwnedCategories(authenticatedUserId);
+      const normalizedName = name.toLocaleLowerCase("pt-BR");
+      const isDuplicate = existingCategories.some(
+        (category) =>
+          category.id !== existingCategory.id &&
+          category.name.toLocaleLowerCase("pt-BR") === normalizedName,
+      );
+
+      if (isDuplicate) {
+        throw conflictError("Já existe uma categoria com este nome.");
+      }
+
+      updateData.name = name;
+    }
+
+    if (data.description !== undefined) {
+      updateData.description = normalizeOptionalText(data.description);
+    }
+
+    if (data.icon !== undefined) {
+      updateData.icon = normalizeOptionalText(data.icon);
+    }
+
+    if (data.color !== undefined) {
+      updateData.color = normalizeOptionalText(data.color);
+    }
+
+    const updatedCategory = await prismaClient.category.update({
+      where: {
+        id: existingCategory.id,
+      },
+      data: updateData,
+    });
+
+    return updatedCategory;
   }
 
   async delete(id: string, authenticatedUserId: string): Promise<boolean> {
