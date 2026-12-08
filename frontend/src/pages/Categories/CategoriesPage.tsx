@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import { AlertCircle, FolderOpen, Plus, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getGraphQLErrorMessage } from "@/lib/graphql/errors";
 import { CATEGORIES_QUERY } from "@/lib/graphql/queries/categories";
@@ -9,6 +8,7 @@ import type { Category } from "@/types";
 import { CategoryCard } from "./components/CategoryCard";
 import { CategoryFormDialog } from "./components/CategoryFormDialog";
 import { CategorySummaryCards } from "./components/CategorySummaryCards";
+import { DeleteCategoryDialog } from "./components/DeleteCategoryDialog";
 
 interface CategoriesQueryResponse {
   categories: Category[];
@@ -17,6 +17,9 @@ interface CategoriesQueryResponse {
 export function CategoriesPage() {
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [deletingCategory, setDeletingCategory] = useState<Category | null>(
+    null,
+  );
 
   const { data, loading, error, refetch } =
     useQuery<CategoriesQueryResponse>(CATEGORIES_QUERY);
@@ -41,9 +44,13 @@ export function CategoriesPage() {
   };
 
   const handleDeleteCategory = (category: Category) => {
-    toast.info(
-      `Exclusão da categoria "${category.name}" será conectada na próxima etapa.`,
-    );
+    setDeletingCategory(category);
+  };
+
+  const handleDeleteDialogOpenChange = (open: boolean) => {
+    if (!open) {
+      setDeletingCategory(null);
+    }
   };
 
   return (
@@ -161,6 +168,12 @@ export function CategoriesPage() {
         open={isFormDialogOpen}
         onOpenChange={handleFormDialogOpenChange}
         category={editingCategory}
+      />
+
+      <DeleteCategoryDialog
+        category={deletingCategory}
+        open={Boolean(deletingCategory)}
+        onOpenChange={handleDeleteDialogOpenChange}
       />
     </section>
   );
