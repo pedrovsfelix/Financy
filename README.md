@@ -1,116 +1,147 @@
-Descrição e requisitos funcionais do Back-end
-Nesse projeto back-end, será desenvolvido uma API para gerenciar a organização das finanças.
+<p align="center">
+  <img src="./.github/assets/cover.png" alt="Financy — Desafio de pós-graduação Tech Developer 360" width="100%" />
+</p>
 
-Funcionalidades e Regras
-O usuário pode criar uma conta e fazer login
-O usuário pode ver e gerenciar apenas as transações e categorias criadas por ele
-Deve ser possível criar uma transação
-Deve ser possível deletar uma transação
-Deve ser possível editar uma transação
-Deve ser possível listar todas as transações
-Deve ser possível criar uma categoria
-Deve ser possível deletar uma categoria
-Deve ser possível editar uma categoria
-Deve ser possível listar todas as categorias
-⚠️ Para esse desafio é esperado que você utilize o banco de dados SQLite. Caso prefira pode usar o Postgres como opção.
+<h1 align="center">Financy</h1>
 
-Variáveis ambiente
-Todo projeto tem diversas configurações de variáveis que devem ser diferentes de acordo com o ambiente que ele é executado. Para isso, importante sabermos, de forma fácil e intuitiva, quais variáveis são essas. Então é obrigatório que esse projeto tenha um arquivo .env.example com as chaves necessárias.
+<p align="center">
+  Aplicação full-stack para organização de finanças pessoais, desenvolvida com <strong>TypeScript</strong>, <strong>GraphQL</strong>, <strong>Prisma + SQLite</strong>, <strong>React + Vite</strong> e <strong>Tailwind CSS + Shadcn/UI</strong>.
+</p>
 
-JWT_SECRET=
-DATABASE_URL=
-Caso adicione variáveis adicionais, lembre-se de incluí-las no .env.example.
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/GraphQL-E10098?style=for-the-badge&logo=graphql&logoColor=white" alt="GraphQL" />
+  <img src="https://img.shields.io/badge/Apollo%20GraphQL-311C87?style=for-the-badge&logo=apollographql&logoColor=white" alt="Apollo GraphQL" />
+  <img src="https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma" />
+  <img src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
+  <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS" />
+</p>
 
-Requisitos Não Funcionais
-É obrigatório o uso de:
+---
 
-TypeScript
-GraphQL
-Prisma
-SQLite
-Boas Práticas
-Não se esqueça de habilitar o CORS na aplicação.
-Quer ir além?
-Lembre-se de seguir todos os requisitos obrigatórios, principalmente os relacionados às tecnologias, como o GraphQL. Mas você aprendeu bastante conteúdo ao longo da sua jornada da Pós-Graduação e, se quiser se desafiar, pode aplicar os conceitos de boas práticas e DevOps que estudou. Apenas lembre-se de configurar todo o ambiente para que a aplicação possa ser executada localmente.
+## Sobre o Projeto
 
-Descrição e requisitos funcionais do Front-end
-Nesse projeto front-end será desenvolvido uma aplicação React que, em conjunto com a API, permite o gerenciamento de transações e categorias.
+O **Financy** é um gerenciador financeiro completo que permite ao usuário criar sua conta, autenticar-se com segurança via JWT e controlar suas **transações** (receitas e despesas) e **categorias** personalizadas de forma isolada, acompanhando saldo total, movimentações do mês e resumos por categoria em tempo real.
 
-Funcionalidades e Regras
-Assim como na API, temos as seguintes funcionalidades e regras:
+---
 
-O usuário pode criar uma conta e fazer login
-O usuário pode ver e gerenciar apenas as transações e categorias criadas por ele
-Deve ser possível criar uma transação
-Deve ser possível deletar uma transação
-Deve ser possível editar uma transação
-Deve ser possível listar todas as transações
-Deve ser possível criar uma categoria
-Deve ser possível deletar uma categoria
-Deve ser possível editar uma categoria
-Deve ser possível listar todas as categorias
-Além disso, também temos algumas regras importantes específicas para o front-end:
+## Funcionalidades Implementadas
 
-É obrigatória a criação de uma aplicação React usando GraphQL para consultas na API e Vite como bundler;
-Siga o mais fielmente possível o layout do Figma;
-Páginas
-Essa aplicação possui 6 páginas e dois modais com os formulários (Dialog):
+- **Autenticação & Sessão:** cadastro de conta (`register`), login (`login`), validação de sessão (`me`), proteção de rotas privadas e logout com limpeza automática do cache GraphQL (`UNAUTHENTICATED` interceptor).
+- **Isolamento por Usuário:** cada usuário visualiza e gerencia apenas as próprias transações e categorias (validação de ownership / proteção contra IDOR em todas as queries e mutations).
+- **Dashboard Financeiro (`/`):** cards de **Saldo total**, **Receitas do mês** e **Despesas do mês**, listagem de transações recentes e resumo por categorias.
+- **Gestão de Transações (`/transactions`):** criação e edição via modal (tipo Receita/Despesa, descrição, data com DatePicker, valor com máscara `BRL` e seleção dinâmica de categoria), exclusão com diálogo de confirmação, busca por descrição, filtros por tipo, categoria e período, além de tabela paginada.
+- **Gestão de Categorias (`/categories`):** criação e edição via modal (título, descrição opcional, seletor de 16 ícones e 7 cores do Style Guide), exclusão com confirmação preservando o histórico financeiro (`onDelete: SetNull`) e cards de resumo (total de categorias, total de transações e categoria mais utilizada).
+- **Perfil (`/profile`):** visualização dos dados do usuário autenticado e encerramento seguro da sessão.
 
-A página raiz (/) que exibe:
-Tela de login caso o usuário esteja deslogado
-Tela dashboard caso usuário esteja logado
-Variáveis ambiente
-Todo projeto tem diversas configurações de variáveis que devem ser diferentes de acordo com o ambiente que ele é executado. Para isso, importante sabermos, de forma fácil e intuitiva, quais variáveis são essas. Então é obrigatório que esse projeto tenha um arquivo .env.example com as chaves necessárias:
+---
 
-VITE_BACKEND_URL=
-Boas Práticas
-Comece o projeto pela aba Style Guide no Figma. Dessa forma, você prepara todo o seu tema, fontes e componentes e quando for criar as páginas vai ser bem mais tranquilo;
-Assim com a experiência do usuário é importante (UX), a sua experiência no desenvolvimento (DX) também é muito importante. Por isso, apesar de ser possível criar essa aplicação sem nenhuma biblioteca, recomendamos utilizar algumas bibliotecas que vão facilitar tanto o desenvolvimento inicial quanto a manutenção do código;
-Requisitos Não Funcionais
-É obrigatório o uso de:
+## Tecnologias Utilizadas
 
-Typescript
-React
-Vite sem framework
-GraphQL
-É flexível o uso de:
+| Camada | Tecnologias |
+| --- | --- |
+| **Back-end** (`backend/`) | Node.js, TypeScript, Express 5, Apollo Server 5, TypeGraphQL, Prisma 7, SQLite (`@prisma/adapter-libsql`), JWT, bcryptjs, CORS |
+| **Front-end** (`frontend/`) | React 19, TypeScript, Vite, Apollo Client v4, React Router, Zustand, Tailwind CSS 3, Shadcn/UI, React Hook Form, Zod, Lucide Icons, Sonner |
 
-TailwindCSS
-Shadcn
-React Query
-React Hook Form
-Zod
-Quer ir além?
-Se você quer se desafiar e explorar conceitos além do que foram propostos no desafio, temos algumas ideias em mente para te inspirar:
+---
 
-⚠️ A correção do seu desafio é apenas levando em conta as regras e funcionalidades obrigatórias mencionadas nas etapas anteriores. Portanto, envie o seu código para correção antes de implementar novas funcionalidades (ou crie uma nova branch com o seu código alterado)
+## Estrutura do Repositório
 
-Upload de imagem: o upload de imagem para o avatar do usuário é opcional, mas que tal você usar o que aprendeu e se desafiar adicionando a imagem de perfil do usuário.
-Entrega
-Esse desafio deve ser entregue na nossa plataforma. Para o envio, é necessário criar um repositório no GitHub e enviar o link do seu repositório na nossa plataforma com a sua resolução!
+```text
+Financy/
+├── .github/
+│   ├── assets/cover.png               # Capa do projeto
+│   ├── ISSUE_TEMPLATE/                # Templates de Feature e Bug
+│   └── PULL_REQUEST_TEMPLATE.md       # Template padrão de Pull Request
+├── backend/                           # API GraphQL (TypeScript + Prisma + SQLite)
+│   ├── prisma/                        # Schema, migrations e seed
+│   ├── src/                           # Config, GraphQL context/auth, models, DTOs, services e resolvers
+│   ├── .env.example                   # Variáveis obrigatórias do back-end
+│   └── README.md                      # Checklist e guia detalhado do back-end
+├── frontend/                          # Aplicação Web (React + Vite + GraphQL)
+│   ├── src/                           # Componentes do Style Guide, rotas, stores, GraphQL e páginas
+│   ├── .env.example                   # Variáveis obrigatórias do front-end
+│   └── README.md                      # Checklist e guia detalhado do front-end
+├── CONTRIBUTING.md                    # Fluxo de branches (main/test/develop) e Conventional Commits
+└── README.md
+```
 
-Porém, é importante seguir alguns padrões para que possamos corrigir corretamente o seu projeto:
+---
 
-O repositório deve estar público;
-O repositório deve conter a resolução do desafio;
-O repositório deve ter duas subpastas
-backend vai conter a resolução completa do desafio Back-end;
-frontend vai conter a resolução completa do desafio Front-end.
-O repositório deve conter o código referente as regras e funcionalidades obrigatórias. Caso queira se desafiar com funcionalidades extras, crie o código com essas alterações em uma nova branch, preservando o seu código original do desafio.
-Após concluir o desafio, se você se sentir confortável, o que acha de postar no LinkedIn contando como foi a sua experiência compartilhando o seu projeto e o seu aprendizado? É uma excelente forma de demonstrar seus conhecimentos e atrair novas oportunidades! 👀
+## Como Executar Localmente
 
-E pode marcar a gente, viu? Vai ser incrível acompanhar toda a sua evolução! 💜
+### Pré-requisitos
 
-Em caso de dúvidas
-Esse projeto tem como forte inspiração as funcionalidades e tecnologias vistas no projeto MindShare. Então caso tenha dúvidas, vale a pena revisitar as aulas dos módulos Back-end GraphQL e Front-end GraphQL ou o código do projeto (
-frontend
-e
-backend
-) pois podem te ajudar bastante na resolução desse desafio.
+- **Node.js 20+** e **npm**
 
-Considerações finais
-Lembre-se que o intuito de um desafio é te impulsionar, por isso, dependendo do desafio, pode ser que você precise ir além do que foi discutido em sala de aula. Mas isso não é algo ruim: ter autonomia para buscar informações extras é uma habilidade muito valiosa e vai ser ótimo pra você treinar ela aqui com a gente!
+### 1. Clonar o repositório
 
-E lembre-se: tenha calma! Enfrentar desafios faz parte do seu processo de aprendizado!
+```bash
+git clone https://github.com/pedrovsfelix/Financy.git
+cd Financy
+```
 
-Se precisar de alguma orientação ou suporte, estamos aqui com você! Bons estudos e boa prática! 💜
+### 2. Configurar e iniciar o Back-end
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Preencha `JWT_SECRET` no arquivo `backend/.env` (exemplo):
+
+```env
+PORT=4000
+CORS_ORIGIN=http://localhost:5173
+JWT_SECRET="sua-chave-secreta-jwt"
+DATABASE_URL="file:./dev.db"
+```
+
+Execute as migrations, gere o Prisma Client e inicie a API:
+
+```bash
+npm run prisma:migrate
+npm run prisma:generate
+npm run prisma:seed   # opcional: cria admin@financy.com / admin123
+npm run dev
+```
+
+A API GraphQL (com Apollo Sandbox) estará disponível em `http://localhost:4000/graphql`.
+
+### 3. Configurar e iniciar o Front-end
+
+Em outro terminal, a partir da raiz do repositório:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Certifique-se de que `frontend/.env` aponta para o back-end local:
+
+```env
+VITE_BACKEND_URL=http://localhost:4000/graphql
+```
+
+A aplicação web estará disponível em `http://localhost:5173`.
+
+---
+
+## Fluxo de Trabalho e Roadmap
+
+O repositório adota **Conventional Commits** e três branches permanentes documentadas em [CONTRIBUTING.md](./CONTRIBUTING.md):
+
+- `main` — versão estável / entrega de produção
+- `test` — homologação e QA
+- `develop` — integração contínua de novas features
+
+### Status das Entregas
+
+- [x] **Back-end (10/10 requisitos obrigatórios)** — ver [backend/README.md](./backend/README.md)
+- [x] **Front-end (12/12 requisitos obrigatórios)** — ver [frontend/README.md](./frontend/README.md)
+- [ ] **Testes Automatizados (QA), Integração Fullstack e DevOps (CI/CD & Docker)** — planejados para a próxima fase do time
