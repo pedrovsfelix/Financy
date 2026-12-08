@@ -33,3 +33,9 @@ export const UPDATE_CATEGORY_MUTATION = gql`
     }
   }
 `;
+
+export const DELETE_CATEGORY_MUTATION = gql`
+  mutation DeleteCategory($id: ID!) {
+    deleteCategory(id: $id)
+  }
+`;
