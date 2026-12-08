@@ -9,6 +9,30 @@ export function formatCurrencyBRL(value: number): string {
   return brlFormatter.format(value);
 }
 
+export function maskCurrencyInputBRL(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  const cents = Number(digits);
+  return (cents / 100).toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function formatAmountToMaskedBRL(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return "";
+  return amount.toLocaleString("pt-BR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function parseMaskedBRLToNumber(masked: string): number {
+  const normalized = masked.replace(/\./g, "").replace(",", ".").trim();
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export function formatSignedCurrencyBRL(
   value: number,
   type: TransactionType,
