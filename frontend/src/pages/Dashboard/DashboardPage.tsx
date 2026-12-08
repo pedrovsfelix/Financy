@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import {
   AlertCircle,
@@ -9,7 +9,6 @@ import {
   RefreshCw,
   Wallet,
 } from "lucide-react";
-import { toast } from "sonner";
 import { AppLink } from "@/components/ui/app-link";
 import { Button } from "@/components/ui/button";
 import { Tag } from "@/components/ui/tag";
@@ -26,6 +25,7 @@ import { getGraphQLErrorMessage } from "@/lib/graphql/errors";
 import { CATEGORIES_QUERY } from "@/lib/graphql/queries/categories";
 import { TRANSACTIONS_QUERY } from "@/lib/graphql/queries/transactions";
 import { cn } from "@/lib/utils";
+import { TransactionFormDialog } from "@/pages/Transactions/components/TransactionFormDialog";
 import type { Category, Transaction } from "@/types";
 
 interface TransactionsQueryResponse {
@@ -37,6 +37,8 @@ interface CategoriesQueryResponse {
 }
 
 export function DashboardPage() {
+  const [isCreateTransactionOpen, setIsCreateTransactionOpen] = useState(false);
+
   const {
     data: transactionsData,
     loading: transactionsLoading,
@@ -103,9 +105,7 @@ export function DashboardPage() {
   );
 
   const handleOpenCreateTransaction = () => {
-    toast.info(
-      "O modal de nova transação será conectado na próxima etapa (FE-10).",
-    );
+    setIsCreateTransactionOpen(true);
   };
 
   const handleRetry = () => {
@@ -367,6 +367,11 @@ export function DashboardPage() {
           )}
         </div>
       </div>
+
+      <TransactionFormDialog
+        open={isCreateTransactionOpen}
+        onOpenChange={setIsCreateTransactionOpen}
+      />
     </section>
   );
 }

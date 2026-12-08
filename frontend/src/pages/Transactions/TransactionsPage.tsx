@@ -34,6 +34,7 @@ import { CATEGORIES_QUERY } from "@/lib/graphql/queries/categories";
 import { TRANSACTIONS_QUERY } from "@/lib/graphql/queries/transactions";
 import { cn } from "@/lib/utils";
 import type { Category, Transaction, TransactionType } from "@/types";
+import { TransactionFormDialog } from "./components/TransactionFormDialog";
 
 interface TransactionsQueryResponse {
   transactions: Transaction[];
@@ -60,6 +61,7 @@ const TYPE_OPTIONS = [
 ];
 
 export function TransactionsPage() {
+  const [isCreateTransactionOpen, setIsCreateTransactionOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
@@ -138,9 +140,7 @@ export function TransactionsPage() {
   };
 
   const handleOpenCreateTransaction = () => {
-    toast.info(
-      "O modal de nova transação será conectado na próxima etapa (FE-10).",
-    );
+    setIsCreateTransactionOpen(true);
   };
 
   const handleEditTransaction = (transaction: Transaction) => {
@@ -355,6 +355,11 @@ export function TransactionsPage() {
           }
         />
       )}
+
+      <TransactionFormDialog
+        open={isCreateTransactionOpen}
+        onOpenChange={setIsCreateTransactionOpen}
+      />
     </section>
   );
 }
