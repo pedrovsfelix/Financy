@@ -1,4 +1,5 @@
-import { LogOut, Mail, UserRound } from "lucide-react";
+import { useState } from "react";
+import { Loader2, LogOut, Mail, UserRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -24,12 +25,18 @@ function getUserInitials(name?: string | null): string {
 
 export function ProfilePage() {
   const { user, logout } = useAuthStore();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const navigate = useNavigate();
 
   const handleLogout = async () => {
-    await logout();
-    toast.success("Sessão encerrada com sucesso.");
-    navigate("/", { replace: true });
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      toast.success("Sessão encerrada com sucesso.");
+      navigate("/", { replace: true });
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -70,11 +77,21 @@ export function ProfilePage() {
           <Button
             type="button"
             variant="outline"
+            disabled={isLoggingOut}
             className="mt-2 w-full text-danger hover:text-danger [&_svg]:text-danger"
             onClick={handleLogout}
           >
-            <LogOut />
-            Sair da conta
+            {isLoggingOut ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Saindo...
+              </>
+            ) : (
+              <>
+                <LogOut />
+                Sair da conta
+              </>
+            )}
           </Button>
         </CardContent>
       </Card>
