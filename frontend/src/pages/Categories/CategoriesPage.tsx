@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import { AlertCircle, FolderOpen, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -6,6 +7,7 @@ import { getGraphQLErrorMessage } from "@/lib/graphql/errors";
 import { CATEGORIES_QUERY } from "@/lib/graphql/queries/categories";
 import type { Category } from "@/types";
 import { CategoryCard } from "./components/CategoryCard";
+import { CategoryFormDialog } from "./components/CategoryFormDialog";
 import { CategorySummaryCards } from "./components/CategorySummaryCards";
 
 interface CategoriesQueryResponse {
@@ -13,13 +15,15 @@ interface CategoriesQueryResponse {
 }
 
 export function CategoriesPage() {
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+
   const { data, loading, error, refetch } =
     useQuery<CategoriesQueryResponse>(CATEGORIES_QUERY);
 
   const categories = data?.categories ?? [];
 
-  const handleCreateCategory = () => {
-    toast.info("O modal de criação de categoria será implementado na próxima etapa.");
+  const handleOpenCreateModal = () => {
+    setIsCreateDialogOpen(true);
   };
 
   const handleEditCategory = (category: Category) => {
@@ -50,7 +54,7 @@ export function CategoriesPage() {
           type="button"
           variant="solid"
           size="sm"
-          onClick={handleCreateCategory}
+          onClick={handleOpenCreateModal}
         >
           <Plus />
           Nova categoria
@@ -126,7 +130,7 @@ export function CategoriesPage() {
             variant="solid"
             size="sm"
             className="mt-5"
-            onClick={handleCreateCategory}
+            onClick={handleOpenCreateModal}
           >
             <Plus />
             Nova categoria
@@ -144,6 +148,11 @@ export function CategoriesPage() {
           ))}
         </div>
       )}
+
+      <CategoryFormDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+      />
     </section>
   );
 }
