@@ -16,3 +16,20 @@ export const CREATE_CATEGORY_MUTATION = gql`
     }
   }
 `;
+
+export const UPDATE_CATEGORY_MUTATION = gql`
+  mutation UpdateCategory($id: ID!, $data: UpdateCategoryInput!) {
+    updateCategory(id: $id, data: $data) {
+      id
+      name
+      description
+      icon
+      color
+      userId
+      transactionCount
+      totalAmount
+      createdAt
+      updatedAt
+    }
+  }
+`;

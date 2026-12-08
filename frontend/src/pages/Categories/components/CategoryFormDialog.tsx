@@ -20,7 +20,10 @@ import {
 import { FormInput } from "@/components/ui/form-input";
 import { CATEGORY_ICON_OPTIONS } from "@/lib/category-icons";
 import { getGraphQLErrorMessage } from "@/lib/graphql/errors";
-import { CREATE_CATEGORY_MUTATION } from "@/lib/graphql/mutations/categories";
+import {
+  CREATE_CATEGORY_MUTATION,
+  UPDATE_CATEGORY_MUTATION,
+} from "@/lib/graphql/mutations/categories";
 import { CATEGORIES_QUERY } from "@/lib/graphql/queries/categories";
 import { cn } from "@/lib/utils";
 import type { Category } from "@/types";
@@ -46,9 +49,14 @@ interface CreateCategoryResponse {
   createCategory: Category;
 }
 
+interface UpdateCategoryResponse {
+  updateCategory: Category;
+}
+
 export interface CategoryFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  category?: Category | null;
 }
 
 const DEFAULT_ICON = CATEGORY_ICON_OPTIONS[0].value;
@@ -57,9 +65,20 @@ const DEFAULT_COLOR = CATEGORY_COLORS[0].value;
 export function CategoryFormDialog({
   open,
   onOpenChange,
+  category = null,
 }: CategoryFormDialogProps) {
+  const isEditing = Boolean(category);
+
   const [createCategory] = useMutation<CreateCategoryResponse>(
     CREATE_CATEGORY_MUTATION,
+    {
+      refetchQueries: [{ query: CATEGORIES_QUERY }],
+      awaitRefetchQueries: true,
+    },
+  );
+
+  const [updateCategory] = useMutation<UpdateCategoryResponse>(
+    UPDATE_CATEGORY_MUTATION,
     {
       refetchQueries: [{ query: CATEGORIES_QUERY }],
       awaitRefetchQueries: true,
@@ -86,33 +105,47 @@ export function CategoryFormDialog({
   useEffect(() => {
     if (open) {
       reset({
-        name: "",
-        description: "",
-        icon: DEFAULT_ICON,
-        color: DEFAULT_COLOR,
+        name: category?.name ?? "",
+        description: category?.description ?? "",
+        icon: category?.icon ?? DEFAULT_ICON,
+        color: category?.color ?? DEFAULT_COLOR,
       });
     }
-  }, [open, reset]);
+  }, [open, category, reset]);
 
   const onSubmit = async (values: CategoryFormValues) => {
-    try {
-      await createCategory({
-        variables: {
-          data: {
-            name: values.name,
-            description: values.description || null,
-            icon: values.icon,
-            color: values.color,
-          },
-        },
-      });
+    const payload = {
+      name: values.name,
+      description: values.description || null,
+      icon: values.icon,
+      color: values.color,
+    };
 
-      toast.success("Categoria criada com sucesso!");
+    try {
+      if (isEditing && category) {
+        await updateCategory({
+          variables: {
+            id: category.id,
+            data: payload,
+          },
+        });
+        toast.success("Categoria atualizada com sucesso!");
+      } else {
+        await createCategory({
+          variables: {
+            data: payload,
+          },
+        });
+        toast.success("Categoria criada com sucesso!");
+      }
+
       onOpenChange(false);
     } catch (error) {
       const message = getGraphQLErrorMessage(
         error,
-        "Não foi possível criar a categoria. Tente novamente.",
+        isEditing
+          ? "Não foi possível atualizar a categoria. Tente novamente."
+          : "Não foi possível criar a categoria. Tente novamente.",
       );
       if (message.toLowerCase().includes("já existe")) {
         setError("name", { type: "server", message });
@@ -126,10 +159,12 @@ export function CategoryFormDialog({
       <DialogContent>
         <DialogHeader className="space-y-1 pr-10 text-left">
           <DialogTitle className="text-base font-semibold leading-6 text-gray-800">
-            Nova categoria
+            {isEditing ? "Editar categoria" : "Nova categoria"}
           </DialogTitle>
           <DialogDescription className="text-sm leading-5 text-gray-600">
-            Organize suas transações com categorias
+            {isEditing
+              ? "Atualize as informações da categoria"
+              : "Organize suas transações com categorias"}
           </DialogDescription>
         </DialogHeader>
 
