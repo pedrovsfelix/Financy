@@ -9,6 +9,7 @@ import type { CategoryModel } from "../models/category.model.js";
 import {
   findOwnedCategoryOrThrow,
   listOwnedCategories,
+  scopeToUser,
 } from "./authorization.service.js";
 
 function normalizeOptionalText(
@@ -22,6 +23,49 @@ function normalizeOptionalText(
 }
 
 export class CategoryService {
+  async list(authenticatedUserId: string): Promise<CategoryModel[]> {
+    const categories = await listOwnedCategories(authenticatedUserId);
+    if (categories.length === 0) {
+      return [];
+    }
+
+    const categoryIds = categories.map((category) => category.id);
+    const aggregates = await prismaClient.transaction.groupBy({
+      by: ["categoryId"],
+      where: scopeToUser(authenticatedUserId, {
+        categoryId: { in: categoryIds },
+      }),
+      _count: {
+        _all: true,
+      },
+      _sum: {
+        amount: true,
+      },
+    });
+
+    const statsByCategoryId = new Map<
+      string,
+      { transactionCount: number; totalAmount: number }
+    >();
+
+    for (const row of aggregates) {
+      if (!row.categoryId) continue;
+      statsByCategoryId.set(row.categoryId, {
+        transactionCount: row._count._all,
+        totalAmount: Number((row._sum.amount ?? 0).toFixed(2)),
+      });
+    }
+
+    return categories.map((category) => {
+      const stats = statsByCategoryId.get(category.id);
+      return {
+        ...category,
+        transactionCount: stats?.transactionCount ?? 0,
+        totalAmount: stats?.totalAmount ?? 0,
+      };
+    });
+  }
+
   async create(
     data: CreateCategoryInput,
     authenticatedUserId: string,
@@ -51,7 +95,11 @@ export class CategoryService {
       },
     });
 
-    return category;
+    return {
+      ...category,
+      transactionCount: 0,
+      totalAmount: 0,
+    };
   }
 
   async update(
