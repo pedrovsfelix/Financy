@@ -1,4 +1,4 @@
-import { Field, GraphQLISODateTime, ID, ObjectType } from "type-graphql";
+import { Field, Float, GraphQLISODateTime, ID, Int, ObjectType } from "type-graphql";
 
 @ObjectType()
 export class CategoryModel {
@@ -19,6 +19,12 @@ export class CategoryModel {
 
   @Field(() => ID)
   userId!: string;
+
+  @Field(() => Int)
+  transactionCount?: number;
+
+  @Field(() => Float)
+  totalAmount?: number;
 
   @Field(() => GraphQLISODateTime)
   createdAt!: Date;

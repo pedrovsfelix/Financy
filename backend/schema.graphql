@@ -10,6 +10,8 @@ type CategoryModel {
   icon: String
   id: ID!
   name: String!
+  totalAmount: Float!
+  transactionCount: Int!
   updatedAt: DateTimeISO!
   userId: ID!
 }
@@ -57,6 +59,7 @@ type Mutation {
 }
 
 type Query {
+  categories: [CategoryModel!]!
   health: String!
   me: UserModel!
   transactions(filters: TransactionFilterInput): [TransactionModel!]!
