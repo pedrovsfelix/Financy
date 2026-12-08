@@ -15,7 +15,8 @@ interface CategoriesQueryResponse {
 }
 
 export function CategoriesPage() {
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
   const { data, loading, error, refetch } =
     useQuery<CategoriesQueryResponse>(CATEGORIES_QUERY);
@@ -23,13 +24,20 @@ export function CategoriesPage() {
   const categories = data?.categories ?? [];
 
   const handleOpenCreateModal = () => {
-    setIsCreateDialogOpen(true);
+    setEditingCategory(null);
+    setIsFormDialogOpen(true);
   };
 
   const handleEditCategory = (category: Category) => {
-    toast.info(
-      `Edição da categoria "${category.name}" será conectada na próxima etapa.`,
-    );
+    setEditingCategory(category);
+    setIsFormDialogOpen(true);
+  };
+
+  const handleFormDialogOpenChange = (open: boolean) => {
+    setIsFormDialogOpen(open);
+    if (!open) {
+      setEditingCategory(null);
+    }
   };
 
   const handleDeleteCategory = (category: Category) => {
@@ -150,8 +158,9 @@ export function CategoriesPage() {
       )}
 
       <CategoryFormDialog
-        open={isCreateDialogOpen}
-        onOpenChange={setIsCreateDialogOpen}
+        open={isFormDialogOpen}
+        onOpenChange={handleFormDialogOpenChange}
+        category={editingCategory}
       />
     </section>
   );
