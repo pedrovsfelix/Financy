@@ -55,3 +55,9 @@ export const UPDATE_TRANSACTION_MUTATION = gql`
     }
   }
 `;
+
+export const DELETE_TRANSACTION_MUTATION = gql`
+  mutation DeleteTransaction($id: ID!) {
+    deleteTransaction(id: $id)
+  }
+`;

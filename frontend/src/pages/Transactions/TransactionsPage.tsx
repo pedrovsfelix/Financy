@@ -8,7 +8,6 @@ import {
   SquarePen,
   Trash2,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   DataTable,
@@ -34,6 +33,7 @@ import { CATEGORIES_QUERY } from "@/lib/graphql/queries/categories";
 import { TRANSACTIONS_QUERY } from "@/lib/graphql/queries/transactions";
 import { cn } from "@/lib/utils";
 import type { Category, Transaction, TransactionType } from "@/types";
+import { DeleteTransactionDialog } from "./components/DeleteTransactionDialog";
 import { TransactionFormDialog } from "./components/TransactionFormDialog";
 
 interface TransactionsQueryResponse {
@@ -63,6 +63,8 @@ const TYPE_OPTIONS = [
 export function TransactionsPage() {
   const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] =
+    useState<Transaction | null>(null);
+  const [deletingTransaction, setDeletingTransaction] =
     useState<Transaction | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -159,9 +161,13 @@ export function TransactionsPage() {
   };
 
   const handleDeleteTransaction = (transaction: Transaction) => {
-    toast.info(
-      `Exclusão da transação "${transaction.description}" será conectada na próxima etapa (FE-12).`,
-    );
+    setDeletingTransaction(transaction);
+  };
+
+  const handleDeleteDialogOpenChange = (open: boolean) => {
+    if (!open) {
+      setDeletingTransaction(null);
+    }
   };
 
   const columns = useMemo<DataTableColumn<Transaction>[]>(
@@ -369,6 +375,12 @@ export function TransactionsPage() {
         open={isFormDialogOpen}
         onOpenChange={handleFormDialogOpenChange}
         transaction={editingTransaction}
+      />
+
+      <DeleteTransactionDialog
+        transaction={deletingTransaction}
+        open={Boolean(deletingTransaction)}
+        onOpenChange={handleDeleteDialogOpenChange}
       />
     </section>
   );
