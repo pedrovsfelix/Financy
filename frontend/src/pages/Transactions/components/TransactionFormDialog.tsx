@@ -17,16 +17,32 @@ import {
 import { FormInput } from "@/components/ui/form-input";
 import { FormSelect } from "@/components/ui/form-select";
 import {
+  formatAmountToMaskedBRL,
   maskCurrencyInputBRL,
   parseMaskedBRLToNumber,
 } from "@/lib/formatters";
 import { getGraphQLErrorMessage } from "@/lib/graphql/errors";
-import { CREATE_TRANSACTION_MUTATION } from "@/lib/graphql/mutations/transactions";
+import {
+  CREATE_TRANSACTION_MUTATION,
+  UPDATE_TRANSACTION_MUTATION,
+} from "@/lib/graphql/mutations/transactions";
 import { CATEGORIES_QUERY } from "@/lib/graphql/queries/categories";
 import { cn } from "@/lib/utils";
 import type { Category, Transaction } from "@/types";
 
 const NO_CATEGORY_VALUE = "__NONE__";
+
+function isoDateToLocalCalendarDate(isoDate: string): Date {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) {
+    return new Date();
+  }
+  return new Date(
+    parsed.getUTCFullYear(),
+    parsed.getUTCMonth(),
+    parsed.getUTCDate(),
+  );
+}
 
 const transactionSchema = z.object({
   type: z.enum(["EXPENSE", "INCOME"]),
@@ -58,15 +74,23 @@ interface CreateTransactionResponse {
   createTransaction: Transaction;
 }
 
+interface UpdateTransactionResponse {
+  updateTransaction: Transaction;
+}
+
 export interface TransactionFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  transaction?: Transaction | null;
 }
 
 export function TransactionFormDialog({
   open,
   onOpenChange,
+  transaction = null,
 }: TransactionFormDialogProps) {
+  const isEditing = Boolean(transaction);
+
   const { data: categoriesData, loading: loadingCategories } =
     useQuery<CategoriesQueryResponse>(CATEGORIES_QUERY, {
       skip: !open,
@@ -74,6 +98,14 @@ export function TransactionFormDialog({
 
   const [createTransaction] = useMutation<CreateTransactionResponse>(
     CREATE_TRANSACTION_MUTATION,
+    {
+      refetchQueries: ["Transactions", { query: CATEGORIES_QUERY }],
+      awaitRefetchQueries: true,
+    },
+  );
+
+  const [updateTransaction] = useMutation<UpdateTransactionResponse>(
+    UPDATE_TRANSACTION_MUTATION,
     {
       refetchQueries: ["Transactions", { query: CATEGORIES_QUERY }],
       awaitRefetchQueries: true,
@@ -112,15 +144,25 @@ export function TransactionFormDialog({
 
   useEffect(() => {
     if (open) {
-      reset({
-        type: "EXPENSE",
-        description: "",
-        date: new Date(),
-        amountMasked: "",
-        categoryId: "",
-      });
+      if (transaction) {
+        reset({
+          type: transaction.type,
+          description: transaction.description,
+          date: isoDateToLocalCalendarDate(transaction.date),
+          amountMasked: formatAmountToMaskedBRL(transaction.amount),
+          categoryId: transaction.categoryId ?? NO_CATEGORY_VALUE,
+        });
+      } else {
+        reset({
+          type: "EXPENSE",
+          description: "",
+          date: new Date(),
+          amountMasked: "",
+          categoryId: "",
+        });
+      }
     }
-  }, [open, reset]);
+  }, [open, transaction, reset]);
 
   const onSubmit = async (values: TransactionFormValues) => {
     const amount = parseMaskedBRLToNumber(values.amountMasked);
@@ -140,26 +182,40 @@ export function TransactionFormDialog({
       ),
     );
 
-    try {
-      await createTransaction({
-        variables: {
-          data: {
-            description: values.description,
-            amount,
-            type: values.type,
-            date: normalizedDate.toISOString(),
-            categoryId,
-          },
-        },
-      });
+    const payload = {
+      description: values.description,
+      amount,
+      type: values.type,
+      date: normalizedDate.toISOString(),
+      categoryId,
+    };
 
-      toast.success("Transação criada com sucesso!");
+    try {
+      if (isEditing && transaction) {
+        await updateTransaction({
+          variables: {
+            id: transaction.id,
+            data: payload,
+          },
+        });
+        toast.success("Transação atualizada com sucesso!");
+      } else {
+        await createTransaction({
+          variables: {
+            data: payload,
+          },
+        });
+        toast.success("Transação criada com sucesso!");
+      }
+
       onOpenChange(false);
     } catch (error) {
       toast.error(
         getGraphQLErrorMessage(
           error,
-          "Não foi possível criar a transação. Tente novamente.",
+          isEditing
+            ? "Não foi possível atualizar a transação. Tente novamente."
+            : "Não foi possível criar a transação. Tente novamente.",
         ),
       );
     }
@@ -170,10 +226,12 @@ export function TransactionFormDialog({
       <DialogContent>
         <DialogHeader className="space-y-1 pr-10 text-left">
           <DialogTitle className="text-base font-semibold leading-6 text-gray-800">
-            Nova transação
+            {isEditing ? "Editar transação" : "Nova transação"}
           </DialogTitle>
           <DialogDescription className="text-sm leading-5 text-gray-600">
-            Registre sua despesa ou receita
+            {isEditing
+              ? "Atualize os dados da sua transação"
+              : "Registre sua despesa ou receita"}
           </DialogDescription>
         </DialogHeader>
 

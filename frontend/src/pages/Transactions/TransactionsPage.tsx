@@ -61,7 +61,9 @@ const TYPE_OPTIONS = [
 ];
 
 export function TransactionsPage() {
-  const [isCreateTransactionOpen, setIsCreateTransactionOpen] = useState(false);
+  const [isFormDialogOpen, setIsFormDialogOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] =
+    useState<Transaction | null>(null);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
@@ -140,13 +142,20 @@ export function TransactionsPage() {
   };
 
   const handleOpenCreateTransaction = () => {
-    setIsCreateTransactionOpen(true);
+    setEditingTransaction(null);
+    setIsFormDialogOpen(true);
   };
 
   const handleEditTransaction = (transaction: Transaction) => {
-    toast.info(
-      `Edição da transação "${transaction.description}" será conectada na próxima etapa (FE-11).`,
-    );
+    setEditingTransaction(transaction);
+    setIsFormDialogOpen(true);
+  };
+
+  const handleFormDialogOpenChange = (open: boolean) => {
+    setIsFormDialogOpen(open);
+    if (!open) {
+      setEditingTransaction(null);
+    }
   };
 
   const handleDeleteTransaction = (transaction: Transaction) => {
@@ -357,8 +366,9 @@ export function TransactionsPage() {
       )}
 
       <TransactionFormDialog
-        open={isCreateTransactionOpen}
-        onOpenChange={setIsCreateTransactionOpen}
+        open={isFormDialogOpen}
+        onOpenChange={handleFormDialogOpenChange}
+        transaction={editingTransaction}
       />
     </section>
   );
