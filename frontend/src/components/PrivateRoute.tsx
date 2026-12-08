@@ -1,8 +1,13 @@
 import { Navigate, Outlet } from "react-router-dom";
+import { FullPageLoader } from "@/components/FullPageLoader";
 import { useAuthStore } from "@/stores/auth.store";
 
 export function PrivateRoute() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const { isAuthenticated, isLoading, token } = useAuthStore();
+
+  if (isLoading && token) {
+    return <FullPageLoader />;
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/" replace />;

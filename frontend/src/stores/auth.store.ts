@@ -5,6 +5,7 @@ import {
   LOGIN_MUTATION,
   REGISTER_MUTATION,
 } from "@/lib/graphql/mutations/auth";
+import { ME_QUERY } from "@/lib/graphql/queries/auth";
 import type { AuthPayload, User } from "@/types";
 
 export interface LoginCredentials {
@@ -26,16 +27,22 @@ interface RegisterMutationResponse {
   register: AuthPayload;
 }
 
+interface MeQueryResponse {
+  me: User;
+}
+
 interface AuthState {
   user: User | null;
   token: string | null;
   refreshToken: string | null;
   isAuthenticated: boolean;
+  isLoading: boolean;
   setSession: (payload: {
     user: User;
     token: string;
     refreshToken?: string | null;
   }) => void;
+  validateSession: () => Promise<void>;
   login: (credentials: LoginCredentials) => Promise<AuthPayload>;
   signup: (credentials: SignupCredentials) => Promise<AuthPayload>;
   logout: () => Promise<void>;
@@ -43,61 +50,117 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       token: null,
       refreshToken: null,
       isAuthenticated: false,
+      isLoading: false,
       setSession: ({ user, token, refreshToken = null }) =>
         set({
           user,
           token,
           refreshToken,
           isAuthenticated: true,
+          isLoading: false,
         }),
-      login: async (credentials) => {
-        const { data } = await apolloClient.mutate<LoginMutationResponse>({
-          mutation: LOGIN_MUTATION,
-          variables: { data: credentials },
-        });
-
-        const payload = data?.login;
-        if (!payload) {
-          throw new Error("Não foi possível concluir o login.");
+      validateSession: async () => {
+        const token = get().token;
+        if (!token) {
+          set({
+            user: null,
+            token: null,
+            refreshToken: null,
+            isAuthenticated: false,
+            isLoading: false,
+          });
+          return;
         }
 
-        await apolloClient.clearStore();
+        set({ isLoading: true });
+        try {
+          const { data } = await apolloClient.query<MeQueryResponse>({
+            query: ME_QUERY,
+            fetchPolicy: "network-only",
+          });
 
-        set({
-          user: payload.user,
-          token: payload.token,
-          refreshToken: payload.refreshToken,
-          isAuthenticated: true,
-        });
+          if (!data?.me) {
+            throw new Error("Sessão inválida.");
+          }
 
-        return payload;
+          set({
+            user: data.me,
+            isAuthenticated: true,
+            isLoading: false,
+          });
+        } catch {
+          set({
+            user: null,
+            token: null,
+            refreshToken: null,
+            isAuthenticated: false,
+            isLoading: false,
+          });
+          await apolloClient.clearStore();
+        }
+      },
+      login: async (credentials) => {
+        set({ isLoading: true });
+        try {
+          const { data } = await apolloClient.mutate<LoginMutationResponse>({
+            mutation: LOGIN_MUTATION,
+            variables: { data: credentials },
+          });
+
+          const payload = data?.login;
+          if (!payload) {
+            throw new Error("Não foi possível concluir o login.");
+          }
+
+          await apolloClient.clearStore();
+
+          set({
+            user: payload.user,
+            token: payload.token,
+            refreshToken: payload.refreshToken,
+            isAuthenticated: true,
+            isLoading: false,
+          });
+
+          return payload;
+        } catch (error) {
+          set({ isLoading: false });
+          throw error;
+        }
       },
       signup: async (credentials) => {
-        const { data } = await apolloClient.mutate<RegisterMutationResponse>({
-          mutation: REGISTER_MUTATION,
-          variables: { data: credentials },
-        });
+        set({ isLoading: true });
+        try {
+          const { data } = await apolloClient.mutate<RegisterMutationResponse>({
+            mutation: REGISTER_MUTATION,
+            variables: { data: credentials },
+          });
 
-        const payload = data?.register;
-        if (!payload) {
-          throw new Error("Não foi possível concluir o cadastro.");
+          const payload = data?.register;
+          if (!payload) {
+            throw new Error("Não foi possível concluir o cadastro.");
+          }
+
+          await apolloClient.clearStore();
+
+          set({
+            user: payload.user,
+            token: payload.token,
+            refreshToken: payload.refreshToken,
+            isAuthenticated: true,
+            isLoading: false,
+          });
+
+          return payload;
+        } catch (error) {
+          set({ isLoading: false });
+          throw error;
         }
-
-        await apolloClient.clearStore();
-
-        set({
-          user: payload.user,
-          token: payload.token,
-          refreshToken: payload.refreshToken,
-          isAuthenticated: true,
-        });
-
-        return payload;
       },
       logout: async () => {
         set({
@@ -105,6 +168,7 @@ export const useAuthStore = create<AuthState>()(
           token: null,
           refreshToken: null,
           isAuthenticated: false,
+          isLoading: false,
         });
         await apolloClient.clearStore();
       },

@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { FullPageLoader } from "@/components/FullPageLoader";
 import { Layout } from "@/components/Layout";
 import { PrivateRoute } from "@/components/PrivateRoute";
 import { Login } from "@/pages/Auth/Login";
@@ -10,7 +12,12 @@ import { TransactionsPage } from "@/pages/Transactions/TransactionsPage";
 import { useAuthStore } from "@/stores/auth.store";
 
 function RootRoute() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const { isAuthenticated, isLoading, token } = useAuthStore();
+
+  if (isLoading && token) {
+    return <FullPageLoader />;
+  }
+
   return isAuthenticated ? (
     <Layout>
       <DashboardPage />
@@ -20,8 +27,13 @@ function RootRoute() {
   );
 }
 
-function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+function PublicOnlyRoute({ children }: { children: ReactNode }) {
+  const { isAuthenticated, isLoading, token } = useAuthStore();
+
+  if (isLoading && token) {
+    return <FullPageLoader />;
+  }
+
   return isAuthenticated ? <Navigate to="/" replace /> : <>{children}</>;
 }
 
