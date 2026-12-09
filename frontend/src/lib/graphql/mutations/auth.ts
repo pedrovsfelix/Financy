@@ -31,3 +31,15 @@ export const REGISTER_MUTATION = gql`
     }
   }
 `;
+
+export const UPDATE_PROFILE_MUTATION = gql`
+  mutation UpdateProfile($data: UpdateProfileInput!) {
+    updateProfile(data: $data) {
+      id
+      name
+      email
+      createdAt
+      updatedAt
+    }
+  }
+`;

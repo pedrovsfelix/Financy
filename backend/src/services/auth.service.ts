@@ -1,4 +1,8 @@
-import type { LoginInput, RegisterInput } from "../dtos/input/auth.input.js";
+import type {
+  LoginInput,
+  RegisterInput,
+  UpdateProfileInput,
+} from "../dtos/input/auth.input.js";
 import {
   badUserInputError,
   conflictError,
@@ -80,6 +84,38 @@ export class AuthService {
     }
 
     return this.toPublicUser(user);
+  }
+
+  async updateProfile(
+    userId: string,
+    data: UpdateProfileInput,
+  ): Promise<UserModel> {
+    const name = data.name.trim();
+
+    if (name.length < 2) {
+      throw badUserInputError(
+        "Informe seu nome completo (mínimo de 2 caracteres).",
+      );
+    }
+
+    if (name.length > 100) {
+      throw badUserInputError("O nome deve ter no máximo 100 caracteres.");
+    }
+
+    const existingUser = await prismaClient.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!existingUser) {
+      throw unauthenticatedError("Usuário não encontrado.");
+    }
+
+    const updatedUser = await prismaClient.user.update({
+      where: { id: userId },
+      data: { name },
+    });
+
+    return this.toPublicUser(updatedUser);
   }
 
   private toPublicUser(user: {
