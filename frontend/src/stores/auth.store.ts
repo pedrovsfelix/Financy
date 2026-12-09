@@ -4,6 +4,7 @@ import { apolloClient } from "@/lib/graphql/apollo";
 import {
   LOGIN_MUTATION,
   REGISTER_MUTATION,
+  UPDATE_PROFILE_MUTATION,
 } from "@/lib/graphql/mutations/auth";
 import { ME_QUERY } from "@/lib/graphql/queries/auth";
 import type { AuthPayload, User } from "@/types";
@@ -27,6 +28,10 @@ interface RegisterMutationResponse {
   register: AuthPayload;
 }
 
+interface UpdateProfileMutationResponse {
+  updateProfile: User;
+}
+
 interface MeQueryResponse {
   me: User;
 }
@@ -45,6 +50,7 @@ interface AuthState {
   validateSession: () => Promise<void>;
   login: (credentials: LoginCredentials) => Promise<AuthPayload>;
   signup: (credentials: SignupCredentials) => Promise<AuthPayload>;
+  updateProfile: (payload: { name: string }) => Promise<User>;
   logout: () => Promise<void>;
 }
 
@@ -161,6 +167,21 @@ export const useAuthStore = create<AuthState>()(
           set({ isLoading: false });
           throw error;
         }
+      },
+      updateProfile: async (payload) => {
+        const { data } =
+          await apolloClient.mutate<UpdateProfileMutationResponse>({
+            mutation: UPDATE_PROFILE_MUTATION,
+            variables: { data: payload },
+          });
+
+        const updatedUser = data?.updateProfile;
+        if (!updatedUser) {
+          throw new Error("Não foi possível atualizar o perfil.");
+        }
+
+        set({ user: updatedUser });
+        return updatedUser;
       },
       logout: async () => {
         set({
