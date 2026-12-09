@@ -55,6 +55,7 @@ type Mutation {
   login(data: LoginInput!): LoginOutput!
   register(data: RegisterInput!): RegisterOutput!
   updateCategory(data: UpdateCategoryInput!, id: ID!): CategoryModel!
+  updateProfile(data: UpdateProfileInput!): UserModel!
   updateTransaction(data: UpdateTransactionInput!, id: ID!): TransactionModel!
 }
 
@@ -109,6 +110,10 @@ input UpdateCategoryInput {
   description: String
   icon: String
   name: String
+}
+
+input UpdateProfileInput {
+  name: String!
 }
 
 input UpdateTransactionInput {

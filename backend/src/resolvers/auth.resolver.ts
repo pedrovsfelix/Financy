@@ -1,5 +1,9 @@
 import { Arg, Authorized, Mutation, Query, Resolver } from "type-graphql";
-import { LoginInput, RegisterInput } from "../dtos/input/auth.input.js";
+import {
+  LoginInput,
+  RegisterInput,
+  UpdateProfileInput,
+} from "../dtos/input/auth.input.js";
 import { LoginOutput, RegisterOutput } from "../dtos/output/auth.output.js";
 import { CurrentUserId } from "../graphql/auth/auth-checker.js";
 import { UserModel } from "../models/user.model.js";
@@ -18,6 +22,15 @@ export class AuthResolver {
   @Query(() => UserModel)
   async me(@CurrentUserId() userId: string): Promise<UserModel> {
     return this.authService.me(userId);
+  }
+
+  @Authorized()
+  @Mutation(() => UserModel)
+  async updateProfile(
+    @Arg("data", () => UpdateProfileInput) data: UpdateProfileInput,
+    @CurrentUserId() userId: string,
+  ): Promise<UserModel> {
+    return this.authService.updateProfile(userId, data);
   }
 
   @Mutation(() => LoginOutput)
